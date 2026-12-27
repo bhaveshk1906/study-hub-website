@@ -1,10 +1,11 @@
 -- Safe to run more than once. Run in Supabase: Dashboard -> SQL Editor -> New query -> paste -> Run.
 -- BEFORE running: replace YOUR_EMAIL_HERE (below) with the email you will use to log in as owner.
 
--- 1) Who is the owner? Only this email can write anything.
+-- 1) Who is the owner? Only this email, after 2FA, can write anything.
 create or replace function public.is_owner() returns boolean
 language sql stable as $$
   select coalesce(auth.jwt() ->> 'email', '') = 'bhaveshkhairnar52@gmail.com'
+     and coalesce(auth.jwt() ->> 'aal', '') = 'aal2'   -- signed in with password AND authenticator code
 $$;
 
 -- 2) Resources

@@ -28,5 +28,13 @@ npm run dev        # http://localhost:3000, shows sample content
 ## Known limits
 - Supabase free plan: 50 MB per file, 1 GB total storage. For bigger files or more space, swap storage to Cloudflare R2 (the download route is the only place to change) or link out.
 - Views are counted once per browser session by the browser itself, so counts can be inflated by scripts. Good enough for "trending"; not for analytics.
-- Admin sign-in is email + password. Two-factor (TOTP) is not built yet.
+- Admin sign-in needs a password and an authenticator code (TOTP).
 - The Terms page is starter text, not legal advice.
+
+## Two-factor login
+The first sign-in at `/admin` asks you to scan a QR code with an authenticator app. Then run `supabase/schema.sql` again so the database also requires the code.
+
+Lost your phone? In the Supabase SQL Editor run this, then set up 2FA again at `/admin`:
+```sql
+delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'YOUR_OWNER_EMAIL');
+```

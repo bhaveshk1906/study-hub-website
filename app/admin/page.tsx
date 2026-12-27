@@ -20,7 +20,10 @@ const inferKind = (name: string) => {
 };
 
 export default function Admin() {
-  const [state, setState] = useState<'loading' | 'out' | 'in' | 'denied'>('loading');
+  const [state, setState] = useState<'loading' | 'out' | 'enroll' | 'verify' | 'in' | 'denied'>('loading');
+  const [factorId, setFactorId] = useState('');
+  const [setup, setSetup] = useState<{ qr: string; secret: string } | null>(null);
+  const [code, setCode] = useState('');
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [msg, setMsg] = useState<{ t: 'ok' | 'err'; m: string } | null>(null);
@@ -41,6 +44,13 @@ export default function Admin() {
     const u = data.session?.user;
     if (!u) return setState('out');
     if (OWNER_EMAIL && u.email?.toLowerCase() !== OWNER_EMAIL) { await sb().auth.signOut(); return setState('denied'); }
+    // Password alone is not enough: an authenticator code is required (also enforced by the database).
+    const factors = await sb().auth.mfa.listFactors();
+    const level = await sb().auth.mfa.getAuthenticatorAssuranceLevel();
+    if (factors.error || level.error) { setMsg({ t: 'err', m: 'Could not check two-factor status. Reload and try again.' }); return setState('out'); }
+    const totp = factors.data.totp[0]; // verified factors only
+    if (!totp) return setState('enroll');
+    if (level.data.currentLevel !== 'aal2') { setFactorId(totp.id); return setState('verify'); }
     setState('in'); load();
   }, [load]);
 
@@ -60,7 +70,28 @@ export default function Admin() {
     if (error) return setMsg({ t: 'err', m: 'Login failed. Check your email and password.' });
     setPw(''); check();
   };
-  const logout = async () => { await sb().auth.signOut(); setRows([]); setState('out'); };
+  const logout = async () => { await sb().auth.signOut(); setRows([]); setSetup(null); setCode(''); setMsg(null); setState('out'); };
+
+  const startSetup = async () => {
+    setMsg(null); setBusy(true);
+    // Remove half-finished setups first, otherwise Supabase refuses a new one.
+    const factors = await sb().auth.mfa.listFactors();
+    for (const f of factors.data?.all ?? []) if (f.status !== 'verified') await sb().auth.mfa.unenroll({ factorId: f.id });
+    const { data, error } = await sb().auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Owner authenticator' });
+    setBusy(false);
+    if (error) return setMsg({ t: 'err', m: error.message });
+    const [head, ...svg] = data.totp.qr_code.split(',');
+    setFactorId(data.id);
+    setSetup({ qr: `${head},${encodeURIComponent(svg.join(','))}`, secret: data.totp.secret });
+  };
+
+  const verify = async (e: React.FormEvent) => {
+    e.preventDefault(); setMsg(null); setBusy(true);
+    const { error } = await sb().auth.mfa.challengeAndVerify({ factorId, code: code.trim() });
+    setBusy(false); setCode('');
+    if (error) return setMsg({ t: 'err', m: 'That code did not work. Wait for the next one and try again.' });
+    setSetup(null); check();
+  };
 
   const reset = () => { setForm(EMPTY); setFile(null); setEditing(null); };
   const edit = (r: Resource) => {
@@ -113,6 +144,34 @@ export default function Admin() {
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   if (state === 'loading') return <main className="page wrap"><p className="empty">Loading…</p></main>;
+
+  if (state === 'enroll' || state === 'verify') {
+    const codeForm = (
+      <form className="form" onSubmit={verify}>
+        <label className="full">6-digit code from your authenticator app
+          <input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></label>
+        <button className="btn full" disabled={busy} type="submit">Verify</button>
+      </form>
+    );
+    return (
+      <main className="page wrap" style={{ maxWidth: 460 }}>
+        <h1>{state === 'enroll' ? 'Set up 2FA' : 'Enter your code'}</h1>
+        {msg && <div className={`alert ${msg.t}`}>{msg.m}</div>}
+        {state === 'verify' && codeForm}
+        {state === 'enroll' && !setup && (<>
+          <p className="sub">Two-factor login is required. Install Google Authenticator, Microsoft Authenticator or Authy on your phone, then continue.</p>
+          <button className="btn" disabled={busy} onClick={startSetup}>Show QR code</button>
+        </>)}
+        {state === 'enroll' && setup && (<>
+          <p className="sub">Scan this with your authenticator app, then enter the code it shows.</p>
+          <img src={setup.qr} alt="QR code for your authenticator app" width={220} height={220} style={{ background: '#fff', padding: 10, borderRadius: 12 }} />
+          <p style={{ fontSize: 13, color: 'var(--muted)', margin: '12px 0 18px', wordBreak: 'break-all' }}>Can&apos;t scan? Enter this key by hand: <code>{setup.secret}</code></p>
+          {codeForm}
+        </>)}
+        <button className="btn ghost sm" style={{ marginTop: 18 }} onClick={logout}>Cancel and sign out</button>
+      </main>
+    );
+  }
 
   if (state !== 'in') {
     return (
