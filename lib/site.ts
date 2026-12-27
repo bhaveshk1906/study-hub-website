@@ -3,7 +3,7 @@ export const SITE = {
   name: 'Study Hub',            // site name (placeholder)
   owner: 'Bhavesh Khairnar',    // shown in footer, copyright and watermark
   tagline: 'Free study material for Data Engineering & AI',
-  email: 'you@example.com',     // contact + copyright takedown address
+  email: 'bhaveshkhairnar52@gmail.com', // public: contact + copyright takedown address
   about:
     "I'm a data engineering and AI enthusiast who likes learning by building. I created this library to keep useful study material in one place and share it freely: notes, cheat sheets, roadmaps and short updates on what is happening in AI. No sign-up, no paywall. If something here helps you learn, it has done its job.",
   socials: [
