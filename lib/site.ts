@@ -1,12 +1,16 @@
 // Edit these when you're ready. Everything on the site reads from here.
 export const SITE = {
   name: 'Study Hub',            // site name (placeholder)
-  owner: 'Your Name',           // shown in footer, copyright and watermark
+  owner: 'Bhavesh Khairnar',    // shown in footer, copyright and watermark
   tagline: 'Free study material for Data Engineering & AI',
   email: 'you@example.com',     // contact + copyright takedown address
   about:
-    'Add your bio here: who you are, why you built this library, and what you are learning. Photo and social links can go next to it.',
-  socials: [] as { label: string; href: string }[], // e.g. { label: 'LinkedIn', href: 'https://...' }
+    "I'm a data engineering and AI enthusiast who likes learning by building. I created this library to keep useful study material in one place and share it freely: notes, cheat sheets, roadmaps and short updates on what is happening in AI. No sign-up, no paywall. If something here helps you learn, it has done its job.",
+  socials: [
+    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/bhavesh-khairnar-24a4151a0' },
+    { label: 'X', href: 'https://x.com/bhavesh_khair19' },
+    { label: 'Instagram', href: 'https://www.instagram.com/bhaveshkhairnar19' },
+  ] as { label: string; href: string }[],
   year: 2026,
 };
 
